@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nona & Zeki Maze Adventure</title>
+<style>
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    background-color: #1e1e1e;
+    color: #fff;
+    font-family: 'Arial', sans-serif;
+  }
+  h1 {
+    margin: 20px 0 10px 0;
+    color: #ff69b4;
+    text-align: center;
+  }
+  .instructions {
+    margin-bottom: 10px;
+    font-size: 16px;
+    text-align: center;
+  }
+  .maze-container {
+    display: grid;
+    gap: 2px;
+    margin: 20px 0;
+    touch-action: none;
+  }
+  .cell {
+    width: 8vw;
+    height: 8vw;
+    max-width: 50px;
+    max-height: 50px;
+    background-color: #444;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 5vw;
+    user-select: none;
+  }
+  .wall {
+    background-color: #111;
+  }
+  .letter-container {
+    margin-top: 20px;
+    background-color: #333;
+    padding: 20px;
+    width: 90%;
+    max-width: 600px;
+    border-radius: 10px;
+    display: none;
+    white-space: pre-wrap;
+    font-size: 18px;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(3, 60px);
+    grid-template-rows: repeat(2, 60px);
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .controls button {
+    font-size: 24px;
+    border: none;
+    border-radius: 8px;
+    background-color: #ff69b4;
+    color: #fff;
+    cursor: pointer;
+  }
+  .controls button:hover {
+    background-color: #ff85c1;
+  }
+  #nextMazeBtn {
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    background-color: #ff69b4;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<h1>Nona & Zeki Maze Adventure</h1>
+<div class="instructions">Move Zeki (🧑) to reach Nona (👩) using the buttons below.</div>
+<div class="maze-container" id="maze"></div>
+
+<div class="controls">
+  <div></div>
+  <button onclick="movePlayer(-1,0)">⬆️</button>
+  <div></div>
+  <button onclick="movePlayer(0,-1)">⬅️</button>
+  <div></div>
+  <button onclick="movePlayer(0,1)">➡️</button>
+  <div></div>
+  <button onclick="movePlayer(1,0)">⬇️</button>
+</div>
+
+<div class="letter-container" id="letter"></div>
+<button id="nextMazeBtn">Next Maze</button>
+
+<script>
+const letters = [
+  "1. nice one baby! ><",
+  "2. GALInG GRAVe",
+  "3. I love you",
+  "4. YaaAAy you found me :3",
+  "5. lets get married",
+  "6. city or province",
+  "7. Isaiah bunhcbhsbjjsa",
+  "8. I love u so much darling, you're doin so well",
+  "9. almost there !",
+  `10. Hi baby, you're so galing kapag nakita mo ito yyeebbbjshh I love u baby, thx u for giving us a chance again yryryryeey yuan torpe no more. I LOOOOOOOOVE U BABY and I pray that we reach the stage where we teach our kids how to make a website HAHHABHHBAHh weird but #Goals.`
+];
+
+const mazes = [
+[
+[1,1,1,1,1,1,1,1,1,1],
+[1,0,0,0,1,0,0,0,0,1],
+[1,0,1,0,1,0,1,1,0,1],
+[1,0,1,0,0,0,0,1,0,1],
+[1,0,1,1,1,1,0,1,0,1],
+[1,0,0,0,0,0,0,1,0,1],
+[1,1,1,1,1,1,0,1,0,1],
+[1,0,0,0,0,0,0,1,0,1],
+[1,0,1,1,1,1,1,1,0,1],
+[1,1,1,1,1,1,1,1,1,1],
+],
+[
+[1,1,1,1,1,1,1,1,1,1,1],
+[1,0,0,1,0,0,0,0,0,0,1],
+[1,0,1,1,0,1,1,1,1,0,1],
+[1,0,0,0,0,1,0,0,1,0,1],
+[1,1,1,1,0,1,0,1,1,0,1],
+[1,0,0,1,0,0,0,1,0,0,1],
+[1,0,1,1,1,1,0,1,0,1,1],
+[1,0,0,0,0,0,0,1,0,0,1],
+[1,1,1,1,1,1,1,1,1,1,1]
+]
+];
+
+let currentMazeIndex = 0;
+let player = {r:1, c:1};
+let goal = {r: mazes[currentMazeIndex].length-2, c: mazes[currentMazeIndex][0].length-2};
+
+const mazeEl = document.getElementById('maze');
+const letterEl = document.getElementById('letter');
+const nextBtn = document.getElementById('nextMazeBtn');
+
+let cells = [];
+
+function loadMaze(index){
+  mazeEl.innerHTML = '';
+  const maze = mazes[index];
+  mazeEl.style.gridTemplateColumns = `repeat(${maze[0].length}, 8vw)`;
+  mazeEl.style.gridTemplateRows = `repeat(${maze.length}, 8vw)`;
+  cells = [];
+  for(let r=0;r<maze.length;r++){
+    cells[r] = [];
+    for(let c=0;c<maze[0].length;c++){
+      const cell = document.createElement('div');
+      cell.classList.add('cell');
+      if(maze[r][c]===1) cell.classList.add('wall');
+      mazeEl.appendChild(cell);
+      cells[r][c] = cell;
+    }
+  }
+  player = {r:1, c:1};
+  goal = {r: maze.length-2, c: maze[0].length-2};
+  letterEl.style.display = 'none';
+  nextBtn.style.display = 'none';
+  render();
+}
+
+function render(){
+  for(let r=0;r<cells.length;r++){
+    for(let c=0;c<cells[0].length;c++){
+      cells[r][c].textContent = '';
+    }
+  }
+  cells[player.r][player.c].textContent = '🧑';
+  cells[goal.r][goal.c].textContent = '👩';
+}
+
+function movePlayer(dr, dc){
+  const nr = player.r + dr;
+  const nc = player.c + dc;
+  const maze = mazes[currentMazeIndex];
+  if(nr>=0 && nr<maze.length && nc>=0 && nc<maze[0].length && maze[nr][nc]===0){
+    player.r = nr;
+    player.c = nc;
+    render();
+    checkWin();
+  }
+}
+
+function checkWin(){
+  if(player.r===goal.r && player.c===goal.c){
+    letterEl.textContent = letters[currentMazeIndex];
+    letterEl.style.display = 'block';
+    nextBtn.style.display = (currentMazeIndex < letters.length -1) ? 'block':'none';
+  }
+}
+
+nextBtn.addEventListener('click', ()=>{
+  currentMazeIndex++;
+  loadMaze(currentMazeIndex);
+});
+
+loadMaze(currentMazeIndex);
+</script>
+</body>
+</html>
